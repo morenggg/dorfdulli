@@ -160,3 +160,8 @@ h2 { font-size: 20px; }
   background: var(--paper); color: var(--bg); padding: 10px 16px; border-radius: 10px;
   font-family: var(--mono); font-size: 13px; z-index: 10; max-width: 90vw;
 }
+
+/* Admin */
+.badge { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; background: var(--accent); color: #fff; border-radius: 6px; padding: 3px 7px; vertical-align: middle; }
+.link-btn { background: none; border: 0; margin-top: 28px; color: var(--muted); font-family: var(--mono); font-size: 13px; text-decoration: underline; }
+.person-row button { min-width: 0; }

@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Hebebühne">
   <link rel="stylesheet" href="/fonts/fonts.css">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -38,6 +38,7 @@
       <h1>Wer bist du?</h1>
       <p class="muted">Wird auf diesem Handy gemerkt.</p>
       <div id="who-grid" class="who-grid"></div>
+      <button id="other-pin" type="button" class="link-btn">Andere PIN eingeben</button>
     </div>
   </section>
 
@@ -45,7 +46,7 @@
   <section id="screen-main" class="screen" hidden>
     <header class="top">
       <div>
-        <h1>Hebebühne</h1>
+        <h1>Hebebühne <span id="admin-badge" class="badge" hidden>Admin</span></h1>
         <div id="now-status" class="now-status"></div>
       </div>
       <button id="me-btn" class="me-btn" aria-label="Person wechseln"></button>
@@ -111,6 +112,6 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="app.js?v=1"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

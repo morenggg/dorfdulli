@@ -13,8 +13,9 @@
     { id: 'justin', name: 'Justin' },
     { id: 'max', name: 'Max' },
   ];
-  const PERSON = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
-  const img = id => `img/${id}.jpg`;
+  const ADMIN = { id: 'admin', name: 'Admin' };
+  const PERSON = Object.fromEntries([...PEOPLE, ADMIN].map(p => [p.id, p]));
+  const img = id => (id === 'admin' ? 'img/admin.png' : `img/${id}.jpg`);
 
   const DURATIONS = [
     { k: '30', min: 30, label: '30 min' },
@@ -33,12 +34,14 @@
 
   const LS_PIN = 'hebebuehne.pin';
   const LS_ME = 'hebebuehne.me';
+  const LS_ROLE = 'hebebuehne.role';
 
   const $ = id => document.getElementById(id);
 
   const state = {
     pin: localStorage.getItem(LS_PIN) || '',
     me: localStorage.getItem(LS_ME) || '',
+    role: localStorage.getItem(LS_ROLE) || 'user',
     month: startOfMonth(new Date()),
     sel: ymd(new Date()),
     bookings: [],
@@ -97,10 +100,24 @@
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   }
 
+  const isAdmin = () => state.role === 'admin';
+
   function start() {
     if (!state.pin) return showPin();
-    if (!PERSON[state.me]) return showWho();
+    if (isAdmin()) state.me = 'admin';
+    else if (!PERSON[state.me] || state.me === 'admin') return showWho();
     showMain();
+  }
+
+  function logout(msg) {
+    state.pin = '';
+    state.role = 'user';
+    state.bookings = [];
+    localStorage.removeItem(LS_PIN);
+    localStorage.removeItem(LS_ROLE);
+    if (localStorage.getItem(LS_ME) === 'admin') localStorage.removeItem(LS_ME);
+    state.me = localStorage.getItem(LS_ME) || '';
+    showPin(msg);
   }
 
   function showPin(msg) {
@@ -119,9 +136,9 @@
     btn.disabled = true;
     try {
       state.pin = pin;
-      const now = new Date();
-      await fetchRange(now, now);
+      state.role = (await rpc('hb_role', { p_pin: pin })) === 'admin' ? 'admin' : 'user';
       localStorage.setItem(LS_PIN, pin);
+      localStorage.setItem(LS_ROLE, state.role);
       start();
     } catch (err) {
       state.pin = '';
@@ -151,11 +168,17 @@
   function showMain() {
     show('screen-main');
     $('me-btn').innerHTML = `<img src="${img(state.me)}" alt="${PERSON[state.me].name}">`;
+    $('me-btn').setAttribute('aria-label', isAdmin() ? 'Admin abmelden' : 'Person wechseln');
+    $('admin-badge').hidden = !isAdmin();
     render();
     load();
   }
 
-  $('me-btn').addEventListener('click', showWho);
+  $('me-btn').addEventListener('click', () => {
+    if (!isAdmin()) return showWho();
+    if (confirm('Als Admin abmelden?')) logout();
+  });
+  $('other-pin').addEventListener('click', () => logout());
 
   /* ───────────── Laden ───────────── */
   async function load() {
@@ -172,11 +195,7 @@
       render();
     } catch (err) {
       if (seq !== state.loadSeq) return;
-      if (err instanceof PinError) {
-        localStorage.removeItem(LS_PIN);
-        state.pin = '';
-        return showPin('PIN wurde geändert – bitte neu eingeben');
-      }
+      if (err instanceof PinError) return logout('PIN wurde geändert – bitte neu eingeben');
       $('load-error').textContent = err.message;
       $('load-error').hidden = false;
     }
@@ -279,7 +298,7 @@
       li.querySelector('.time').textContent = timeLabel(b, state.sel);
       li.querySelector('.title').textContent = b.title || 'Hebebühne belegt';
       li.querySelector('.who').textContent = p ? p.name : b.person;
-      if (b.person === state.me) {
+      if (isAdmin() || b.person === state.me) {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'del';
@@ -345,7 +364,8 @@
   const dlg = $('add-dialog');
 
   function buildAdd() {
-    $('add-person').replaceChildren(...PEOPLE.map(p => {
+    const people = isAdmin() ? [ADMIN, ...PEOPLE] : PEOPLE;
+    $('add-person').replaceChildren(...people.map(p => {
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.id = p.id;
@@ -373,6 +393,7 @@
   }
 
   function openAdd() {
+    buildAdd();
     state.add = { person: state.me, dur: state.add.dur || '60', confirmed: false };
     $('add-title').value = '';
     $('add-date').value = state.sel;
@@ -508,6 +529,5 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
-  buildAdd();
   start();
 })();
