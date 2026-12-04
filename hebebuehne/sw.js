@@ -1,7 +1,7 @@
 // Hebebühne – App-Hülle offline verfügbar, Kalenderdaten immer live.
-const CACHE = 'hebebuehne-v4';
+const CACHE = 'hebebuehne-v5';
 const SHELL = [
-  './', 'index.html', 'style.css?v=4', 'app.js?v=4', 'manifest.webmanifest',
+  './', 'index.html', 'style.css?v=4', 'app.js?v=5', 'manifest.webmanifest',
   'img/icon-192.png', 'img/admin.png', '../halle/icon-192.png?v=3', 'img/patrick.jpg', 'img/jannik.jpg', 'img/justin.jpg', 'img/max.jpg',
   '/fonts/fonts.css',
 ];

@@ -1,7 +1,8 @@
 /* Hebebühne & Halle – gemeinsamer Kalender
  * Daten liegen in Supabase (siehe supabase.sql).
  *  - App-Modus (/hebebuehne/): PIN nötig, Schalter zwischen „Hebebühne“ und „Halle“, eintragen/löschen.
- *  - Öffentlich (/halle/, <body data-mode="public">): nur Halle ansehen, ohne PIN.
+ *  - Öffentlich (/halle/, <body data-mode="public">): nur Halle ansehen, zusagen, übernehmen –
+ *    ohne PIN und ohne Schalter (die Hebebühne taucht dort nicht auf).
  */
 (() => {
   'use strict';
@@ -11,7 +12,6 @@
 
   const PUBLIC = document.body.dataset.mode === 'public';
   const ASSETS = document.body.dataset.assets || '';
-  const APP_URL = document.body.dataset.appUrl || '../hebebuehne/';
 
   const PEOPLE = [
     { id: 'patrick', name: 'Patrick' },
@@ -225,6 +225,7 @@
     $('cal-name').textContent = cal().name;
     document.title = PUBLIC ? 'Halle – Termine' : cal().name;
     const sw = $('cal-switch');
+    if (!sw) return; // öffentliche Halle-Seite hat keinen Schalter
     sw.setAttribute('aria-checked', String(state.cal === 'halle'));
     for (const x of sw.querySelectorAll('.slot')) x.classList.toggle('on', x.dataset.cal === state.cal);
   }
@@ -232,12 +233,6 @@
   // Kippschalter: Tipp wechselt zwischen Hebebühne und Halle
   on('cal-switch', 'click', () => {
     const target = state.cal === 'halle' ? 'hebebuehne' : 'halle';
-    if (PUBLIC) {
-      // Hebebühne nur mit PIN: in die App wechseln, dort wird ggf. nach der PIN gefragt
-      localStorage.setItem(LS_CAL, target);
-      location.href = APP_URL;
-      return;
-    }
     state.cal = target;
     localStorage.setItem(LS_CAL, target);
     state.bookings = [];
