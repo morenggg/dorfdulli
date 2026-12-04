@@ -224,31 +224,27 @@
     document.body.classList.toggle('cal-halle', state.cal === 'halle');
     $('cal-name').textContent = cal().name;
     document.title = PUBLIC ? 'Halle – Termine' : cal().name;
-    for (const b of document.querySelectorAll('#cal-switch button')) {
-      const active = b.dataset.cal === state.cal;
-      b.classList.toggle('on', active);
-      b.setAttribute('aria-pressed', String(active));
-    }
+    const sw = $('cal-switch');
+    sw.setAttribute('aria-checked', String(state.cal === 'halle'));
+    for (const x of sw.querySelectorAll('.slot')) x.classList.toggle('on', x.dataset.cal === state.cal);
   }
 
-  for (const b of document.querySelectorAll('#cal-switch button')) {
-    b.addEventListener('click', () => {
-      const target = b.dataset.cal;
-      if (target === state.cal) return;
-      if (PUBLIC) {
-        // Hebebühne nur mit PIN: in die App wechseln, dort wird ggf. nach der PIN gefragt
-        localStorage.setItem(LS_CAL, target);
-        location.href = APP_URL;
-        return;
-      }
-      state.cal = target;
+  // Kippschalter: Tipp wechselt zwischen Hebebühne und Halle
+  on('cal-switch', 'click', () => {
+    const target = state.cal === 'halle' ? 'hebebuehne' : 'halle';
+    if (PUBLIC) {
+      // Hebebühne nur mit PIN: in die App wechseln, dort wird ggf. nach der PIN gefragt
       localStorage.setItem(LS_CAL, target);
-      state.bookings = [];
-      applyCal();
-      render();
-      load();
-    });
-  }
+      location.href = APP_URL;
+      return;
+    }
+    state.cal = target;
+    localStorage.setItem(LS_CAL, target);
+    state.bookings = [];
+    applyCal();
+    render();
+    load();
+  });
 
   /* ───────────── Laden ───────────── */
   async function load() {

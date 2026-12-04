@@ -166,11 +166,24 @@ h2 { font-size: 20px; }
 .link-btn { background: none; border: 0; margin-top: 28px; color: var(--muted); font-family: var(--mono); font-size: 13px; text-decoration: underline; }
 .person-row button { min-width: 0; }
 
-/* Kalender-Schalter */
-.cal-switch { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
-.cal-switch button { background: none; border: 0; border-radius: 9px; padding: 9px 0; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.cal-switch button.on { background: var(--accent); color: #fff; }
-.cal-switch button[data-cal="halle"].on { background: #1f8a7a; }
+/* Kalender-Kippschalter */
+.top-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.cal-toggle {
+  position: relative; display: flex; gap: 6px; padding: 4px; flex: none;
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px;
+}
+.cal-toggle .slot { position: relative; z-index: 1; width: 40px; height: 40px; display: block; }
+.cal-toggle img {
+  width: 100%; height: 100%; border-radius: 50%; display: block;
+  filter: grayscale(1) brightness(.55); transition: filter .25s;
+}
+.cal-toggle .slot.on img { filter: none; }
+.cal-toggle .knob {
+  position: absolute; top: 2px; left: 2px; width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid #d95a1f; transition: transform .25s ease, border-color .25s;
+}
+body.cal-halle .cal-toggle .knob { transform: translateX(46px); border-color: #2bb39f; }
+.cal-toggle .lock { position: absolute; right: -4px; bottom: -4px; font-size: 13px; line-height: 1; }
 
 /* Halle: eigene Farbe */
 body.cal-halle { --accent: #1f8a7a; --accent-bright: #2bb39f; }
@@ -212,3 +225,17 @@ body.cal-halle .now-status.idle .dot { background: var(--muted); }
 
 /* Öffentliche Halle-Seite */
 .public-foot { text-align: center; margin-top: 28px; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+
+/* Kopfzeile: Titel + Schalter oben, Status darunter über volle Breite */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title right" "status status"; align-items: center; column-gap: 10px; row-gap: 6px; }
+.top > div:first-child { display: contents; }
+.top h1 { grid-area: title; min-width: 0; font-size: clamp(24px, 7.5vw, 30px); line-height: 1.05; }
+.top .now-status { grid-area: status; margin-top: 0; }
+.top .top-right { grid-area: right; }
+@media (max-width: 360px) {
+  .cal-toggle .slot { width: 34px; height: 34px; }
+  .cal-toggle .knob { width: 38px; height: 38px; }
+  body.cal-halle .cal-toggle .knob { transform: translateX(40px); }
+  .me-btn { width: 40px; height: 40px; }
+  .top-right { gap: 8px; }
+}
