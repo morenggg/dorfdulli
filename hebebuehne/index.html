@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Hebebühne">
   <link rel="stylesheet" href="/fonts/fonts.css">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -46,11 +46,16 @@
   <section id="screen-main" class="screen" hidden>
     <header class="top">
       <div>
-        <h1>Hebebühne <span id="admin-badge" class="badge" hidden>Admin</span></h1>
+        <h1><span id="cal-name">Hebebühne</span> <span id="admin-badge" class="badge" hidden>Admin</span></h1>
         <div id="now-status" class="now-status"></div>
       </div>
       <button id="me-btn" class="me-btn" aria-label="Person wechseln"></button>
     </header>
+
+    <div id="cal-switch" class="cal-switch" role="group" aria-label="Kalender wählen">
+      <button type="button" data-cal="hebebuehne">Hebebühne</button>
+      <button type="button" data-cal="halle">Halle</button>
+    </div>
 
     <div class="month-nav">
       <button id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
@@ -64,6 +69,7 @@
     <div class="day-panel">
       <h2 id="day-title"></h2>
       <ul id="day-list" class="day-list"></ul>
+      <p id="name-line" class="name-line" hidden></p>
     </div>
 
     <p id="load-error" class="error center" hidden></p>
@@ -74,14 +80,14 @@
   <dialog id="add-dialog" class="sheet">
     <form id="add-form" method="dialog" autocomplete="off">
       <div class="sheet-head">
-        <h2>Hebebühne eintragen</h2>
+        <h2 id="add-heading">Hebebühne eintragen</h2>
         <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
       </div>
 
       <label class="lbl">Wer</label>
       <div id="add-person" class="person-row"></div>
 
-      <label class="lbl" for="add-title">Was machst du?</label>
+      <label class="lbl" for="add-title" id="add-title-lbl">Was machst du?</label>
       <input id="add-title" type="text" maxlength="80" placeholder="z. B. Ölwechsel, Reifen wechseln">
 
       <label class="lbl">Dauer</label>
@@ -95,6 +101,10 @@
         <div id="add-time-wrap">
           <label class="lbl" for="add-time">Start</label>
           <input id="add-time" type="time" step="900">
+        </div>
+        <div id="add-endtime-wrap" hidden>
+          <label class="lbl" for="add-end-time">Ende</label>
+          <input id="add-end-time" type="time" step="900">
         </div>
         <div id="add-end-wrap" hidden>
           <label class="lbl" for="add-end-date">Bis</label>
@@ -110,8 +120,21 @@
     </form>
   </dialog>
 
+  <!-- Name für Zusagen -->
+  <dialog id="name-dialog" class="sheet">
+    <form id="name-form" method="dialog" autocomplete="off">
+      <div class="sheet-head">
+        <h2>Wie heißt du?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+      <p class="muted small">Dein Name erscheint bei den Zusagen. Wird auf diesem Handy gemerkt.</p>
+      <input id="name-input" type="text" maxlength="40" placeholder="Vor- und Nachname" required>
+      <button type="submit" class="btn btn-primary btn-block">Weiter</button>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

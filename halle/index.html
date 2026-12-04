@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Halle – Termine</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#050505">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Halle">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="../hebebuehne/style.css?v=3">
+</head>
+<body data-mode="public" data-assets="../hebebuehne/" data-app-url="../hebebuehne/" class="cal-halle">
+
+  <section id="screen-main" class="screen">
+    <header class="top">
+      <div>
+        <h1><span id="cal-name">Halle</span></h1>
+        <div id="now-status" class="now-status"></div>
+      </div>
+    </header>
+
+    <div id="cal-switch" class="cal-switch" role="group" aria-label="Kalender wählen">
+      <button type="button" data-cal="hebebuehne">Hebebühne 🔒</button>
+      <button type="button" data-cal="halle">Halle</button>
+    </div>
+
+    <div class="month-nav">
+      <button id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
+      <button id="month-title" class="month-title" aria-label="Zum heutigen Tag"></button>
+      <button id="next-month" class="icon-btn" aria-label="Nächster Monat">›</button>
+    </div>
+
+    <div class="weekdays"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+    <div id="grid" class="grid"></div>
+
+    <div class="day-panel">
+      <h2 id="day-title"></h2>
+      <ul id="day-list" class="day-list"></ul>
+      <p id="name-line" class="name-line" hidden></p>
+    </div>
+
+    <p id="load-error" class="error center" hidden></p>
+    <p class="public-foot">Dorfdulli Racing · Halle</p>
+  </section>
+
+  <!-- Name für Zusagen -->
+  <dialog id="name-dialog" class="sheet">
+    <form id="name-form" method="dialog" autocomplete="off">
+      <div class="sheet-head">
+        <h2>Wie heißt du?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+      <p class="muted small">Dein Name erscheint bei den Zusagen. Wird auf diesem Handy gemerkt.</p>
+      <input id="name-input" type="text" maxlength="40" placeholder="Vor- und Nachname" required>
+      <button type="submit" class="btn btn-primary btn-block">Weiter</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="../hebebuehne/app.js?v=3"></script>
+</body>
+</html>
