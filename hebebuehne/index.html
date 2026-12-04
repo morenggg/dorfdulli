@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hebebühne</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#050505">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hebebühne">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <!-- PIN -->
+  <section id="screen-pin" class="screen" hidden>
+    <div class="pin-box">
+      <img src="img/icon-192.png" alt="" class="pin-logo">
+      <h1>Hebebühne</h1>
+      <p class="muted">PIN eingeben</p>
+      <form id="pin-form" autocomplete="off">
+        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autofocus>
+        <button type="submit" class="btn btn-primary">Weiter</button>
+      </form>
+      <p id="pin-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Wer bist du -->
+  <section id="screen-who" class="screen" hidden>
+    <div class="who-box">
+      <h1>Wer bist du?</h1>
+      <p class="muted">Wird auf diesem Handy gemerkt.</p>
+      <div id="who-grid" class="who-grid"></div>
+    </div>
+  </section>
+
+  <!-- Kalender -->
+  <section id="screen-main" class="screen" hidden>
+    <header class="top">
+      <div>
+        <h1>Hebebühne</h1>
+        <div id="now-status" class="now-status"></div>
+      </div>
+      <button id="me-btn" class="me-btn" aria-label="Person wechseln"></button>
+    </header>
+
+    <div class="month-nav">
+      <button id="prev-month" class="icon-btn" aria-label="Vorheriger Monat">‹</button>
+      <button id="month-title" class="month-title" aria-label="Zum heutigen Tag"></button>
+      <button id="next-month" class="icon-btn" aria-label="Nächster Monat">›</button>
+    </div>
+
+    <div class="weekdays"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+    <div id="grid" class="grid"></div>
+
+    <div class="day-panel">
+      <h2 id="day-title"></h2>
+      <ul id="day-list" class="day-list"></ul>
+    </div>
+
+    <p id="load-error" class="error center" hidden></p>
+    <button id="add-btn" class="fab" aria-label="Eintragen">+ Eintragen</button>
+  </section>
+
+  <!-- Eintrag anlegen -->
+  <dialog id="add-dialog" class="sheet">
+    <form id="add-form" method="dialog" autocomplete="off">
+      <div class="sheet-head">
+        <h2>Hebebühne eintragen</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+
+      <label class="lbl">Wer</label>
+      <div id="add-person" class="person-row"></div>
+
+      <label class="lbl" for="add-title">Was machst du?</label>
+      <input id="add-title" type="text" maxlength="80" placeholder="z. B. Ölwechsel Simson">
+
+      <label class="lbl">Dauer</label>
+      <div id="add-dur" class="chips"></div>
+
+      <div class="row2">
+        <div>
+          <label class="lbl" for="add-date" id="add-date-lbl">Datum</label>
+          <input id="add-date" type="date" required>
+        </div>
+        <div id="add-time-wrap">
+          <label class="lbl" for="add-time">Start</label>
+          <input id="add-time" type="time" step="900">
+        </div>
+        <div id="add-end-wrap" hidden>
+          <label class="lbl" for="add-end-date">Bis</label>
+          <input id="add-end-date" type="date">
+        </div>
+      </div>
+
+      <p id="add-summary" class="summary"></p>
+      <p id="add-conflict" class="warn" hidden></p>
+      <p id="add-error" class="error" hidden></p>
+
+      <button type="submit" id="add-save" class="btn btn-primary btn-block">Speichern</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>
