@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bar</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#050505">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bar">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <!-- PIN -->
+  <section id="screen-pin" class="screen" hidden>
+    <div class="center-box">
+      <img src="icon-192.png" alt="" class="logo">
+      <h1>Bar</h1>
+      <p class="muted">PIN eingeben</p>
+      <form id="pin-form" autocomplete="off">
+        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN">
+        <button type="submit" class="btn btn-primary">Weiter</button>
+      </form>
+      <p id="pin-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Name -->
+  <section id="screen-name" class="screen" hidden>
+    <div class="center-box">
+      <h1>Wie heißt du?</h1>
+      <p class="muted">Wird auf diesem Handy gemerkt.</p>
+      <form id="name-form" autocomplete="off">
+        <input id="name-input" type="text" maxlength="40" list="known-names" placeholder="Dein Name" required>
+        <button type="submit" class="btn btn-primary">Weiter</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Hauptansicht -->
+  <section id="screen-main" class="screen" hidden>
+    <header class="top">
+      <h1>Bar <span id="admin-badge" class="badge" hidden>Admin</span></h1>
+      <button id="me-btn" class="me-btn" type="button" aria-label="Name ändern"></button>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="bestand" class="on">Bestand</button>
+      <button type="button" role="tab" data-tab="verlauf">Verlauf</button>
+      <button type="button" role="tab" data-tab="leute">Leute</button>
+    </nav>
+
+    <div id="tab-bestand" class="tab"></div>
+    <div id="tab-verlauf" class="tab" hidden></div>
+    <div id="tab-leute" class="tab" hidden></div>
+
+    <p id="load-error" class="error center" hidden></p>
+    <button id="add-btn" class="fab" type="button">+ Eintragen</button>
+  </section>
+
+  <!-- Eintragen -->
+  <dialog id="add-dialog" class="sheet">
+    <form id="add-form" method="dialog" autocomplete="off">
+      <div class="sheet-head">
+        <h2>Eintragen</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+
+      <div id="add-typ" class="chips typ-chips"></div>
+      <p id="add-hint" class="hint"></p>
+
+      <div class="row2">
+        <div>
+          <label class="lbl" for="add-name">Wer</label>
+          <input id="add-name" type="text" maxlength="40" list="known-names" required>
+        </div>
+        <div>
+          <label class="lbl" for="add-date">Wann</label>
+          <input id="add-date" type="date" required>
+        </div>
+      </div>
+
+      <div id="add-products-wrap">
+        <label class="lbl" id="add-products-lbl">Getränke</label>
+        <div id="add-products" class="prod-rows"></div>
+      </div>
+
+      <div id="add-kasse-wrap">
+        <label class="lbl" id="add-kasse-lbl">Bezahlt aus</label>
+        <div id="add-kasse" class="chips"></div>
+      </div>
+
+      <div id="add-betrag-wrap">
+        <label class="lbl" for="add-betrag" id="add-betrag-lbl">Betrag (€)</label>
+        <input id="add-betrag" type="text" inputmode="decimal" placeholder="optional">
+      </div>
+
+      <label class="lbl" for="add-notiz">Notiz</label>
+      <input id="add-notiz" type="text" maxlength="200" placeholder="optional">
+
+      <p id="add-error" class="error" hidden></p>
+      <button type="submit" id="add-save" class="btn btn-primary btn-block">Speichern</button>
+    </form>
+  </dialog>
+
+  <!-- Getränk anlegen / ändern -->
+  <dialog id="prod-dialog" class="sheet">
+    <form id="prod-form" method="dialog" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="prod-heading">Getränk hinzufügen</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+      <label class="lbl" for="prod-name">Name</label>
+      <input id="prod-name" type="text" maxlength="40" placeholder="z. B. Augustiner, Wasser" required>
+      <label class="lbl" for="prod-n">Flaschen pro Kasten</label>
+      <input id="prod-n" type="number" min="1" max="100" value="20" required>
+      <label class="check-row" id="prod-aktiv-wrap" hidden><input id="prod-aktiv" type="checkbox" checked> In der Liste anzeigen</label>
+      <p id="prod-error" class="error" hidden></p>
+      <button type="submit" class="btn btn-primary btn-block">Speichern</button>
+    </form>
+  </dialog>
+
+  <datalist id="known-names"></datalist>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="calc.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
