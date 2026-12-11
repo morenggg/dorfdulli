@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Hebebühne">
   <link rel="stylesheet" href="/fonts/fonts.css">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -135,8 +135,34 @@
     </form>
   </dialog>
 
+  <!-- Kommentare -->
+  <dialog id="cm-dialog" class="sheet cm-sheet">
+    <div class="cm-wrap">
+      <div class="sheet-head">
+        <div class="cm-head">
+          <h2 id="cm-title"></h2>
+          <div id="cm-sub" class="cm-sub"></div>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </div>
+      <ul id="cm-list" class="cm-list"></ul>
+
+      <div id="gif-panel" class="gif-panel" hidden>
+        <input id="gif-search" type="search" placeholder="GIF suchen …" autocomplete="off" enterkeyhint="search">
+        <div id="gif-grid" class="gif-grid"></div>
+        <div class="giphy-attr">Powered by GIPHY</div>
+      </div>
+
+      <form id="cm-form" class="cm-form" autocomplete="off">
+        <button type="button" id="gif-btn" class="gif-btn" aria-label="GIF auswählen">GIF</button>
+        <input id="cm-input" type="text" maxlength="500" placeholder="Kommentar schreiben …" enterkeyhint="send">
+        <button type="submit" id="cm-send" class="send-btn" aria-label="Senden">➤</button>
+      </form>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

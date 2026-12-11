@@ -325,3 +325,105 @@ grant execute on function public.halle_uebernehmen(uuid, text) to anon, authenti
 grant execute on function public.halle_abgeben(uuid, text) to anon, authenticated;
 grant execute on function public.hb_item_add(text, uuid, text) to anon, authenticated;
 grant execute on function public.hb_item_delete(text, uuid) to anon, authenticated;
+
+-- ── Kommentare & GIFs zu Einträgen (nur mit PIN) ──
+-- GIPHY-Schlüssel (nicht im Repo, nur im SQL-Editor setzen):
+--   update public.hebebuehne_config set giphy_key = 'DEIN_GIPHY_KEY' where id = 1;
+alter table public.hebebuehne_config add column if not exists giphy_key text;
+
+create table if not exists public.hebebuehne_kommentare (
+  id         uuid primary key default gen_random_uuid(),
+  buchung_id uuid not null references public.hebebuehne_buchungen(id) on delete cascade,
+  person     text not null check (person in ('patrick', 'jannik', 'justin', 'max', 'admin')),
+  text       text not null default '' check (char_length(text) <= 500),
+  gif_url    text check (gif_url is null or gif_url ~ '^https://(media[0-9]*|i)\.giphy\.com/'),
+  gif_w      int check (gif_w is null or gif_w between 1 and 2000),
+  gif_h      int check (gif_h is null or gif_h between 1 and 2000),
+  created_at timestamptz not null default now(),
+  check (char_length(trim(text)) > 0 or gif_url is not null)
+);
+create index if not exists hebebuehne_kommentare_buchung_idx on public.hebebuehne_kommentare (buchung_id, created_at);
+alter table public.hebebuehne_kommentare enable row level security;
+revoke all on public.hebebuehne_kommentare from anon, authenticated;
+
+create or replace function public.hb_kommentare(p_pin text, p_ids uuid[])
+returns setof public.hebebuehne_kommentare
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  perform hb_check_pin(p_pin);
+  return query
+    select * from hebebuehne_kommentare
+    where buchung_id = any(p_ids[1:500])
+    order by created_at;
+end;
+$$;
+
+create or replace function public.hb_kommentar_add(
+  p_pin text, p_buchung uuid, p_person text, p_text text,
+  p_gif_url text default null, p_gif_w int default null, p_gif_h int default null
+)
+returns public.hebebuehne_kommentare
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  r hebebuehne_kommentare;
+begin
+  if hb_check_pin(p_pin) <> 'admin' and lower(p_person) = 'admin' then
+    raise exception 'NUR_ADMIN' using errcode = '42501';
+  end if;
+  if not exists (select 1 from hebebuehne_buchungen where id = p_buchung) then
+    raise exception 'TERMIN_FEHLT';
+  end if;
+  if (select count(*) from hebebuehne_kommentare where buchung_id = p_buchung) >= 300 then
+    raise exception 'VOLL';
+  end if;
+  insert into hebebuehne_kommentare (buchung_id, person, text, gif_url, gif_w, gif_h)
+  values (p_buchung, lower(p_person), left(trim(coalesce(p_text, '')), 500), nullif(p_gif_url, ''), p_gif_w, p_gif_h)
+  returning * into r;
+  return r;
+end;
+$$;
+
+-- Löschen: eigener Kommentar, Admin darf alle
+create or replace function public.hb_kommentar_delete(p_pin text, p_id uuid, p_person text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if hb_check_pin(p_pin) = 'admin' then
+    delete from hebebuehne_kommentare where id = p_id;
+  else
+    delete from hebebuehne_kommentare where id = p_id and person = lower(p_person);
+  end if;
+  return found;
+end;
+$$;
+
+-- GIPHY-Schlüssel nur nach richtiger PIN
+create or replace function public.hb_giphy_key(p_pin text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  perform hb_check_pin(p_pin);
+  return (select giphy_key from hebebuehne_config where id = 1);
+end;
+$$;
+
+revoke all on function public.hb_kommentare(text, uuid[]) from public;
+revoke all on function public.hb_kommentar_add(text, uuid, text, text, text, int, int) from public;
+revoke all on function public.hb_kommentar_delete(text, uuid, text) from public;
+revoke all on function public.hb_giphy_key(text) from public;
+grant execute on function public.hb_kommentare(text, uuid[]) to anon, authenticated;
+grant execute on function public.hb_kommentar_add(text, uuid, text, text, text, int, int) to anon, authenticated;
+grant execute on function public.hb_kommentar_delete(text, uuid, text) to anon, authenticated;
+grant execute on function public.hb_giphy_key(text) to anon, authenticated;

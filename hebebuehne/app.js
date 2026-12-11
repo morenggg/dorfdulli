@@ -70,6 +70,9 @@
     loadSeq: 0,
     add: { person: '', dur: '60', confirmed: false },
     jumped: false,
+    comments: {},        // buchung_id -> [Kommentare]
+    cmOpen: null,        // Eintrag, dessen Kommentare gerade offen sind
+    giphyKey: undefined, // undefined = noch nicht geladen, '' = nicht hinterlegt
   };
   const cal = () => CALS[state.cal];
 
@@ -108,6 +111,7 @@
       if (/NAME_FEHLT/.test(msg)) throw new Error('Bitte Namen eingeben.');
       if (/TERMIN_FEHLT/.test(msg)) throw new Error('Termin gibt es nicht mehr.');
       if (/VOLL/.test(msg)) throw new Error('Liste ist voll.');
+      if (/NUR_ADMIN/.test(msg)) throw new Error('Das darf nur der Admin.');
       throw new Error(msg);
     }
     return data;
@@ -252,6 +256,8 @@
       const list = await fetchRange(from, to);
       if (seq !== state.loadSeq) return;
       state.bookings = list;
+      await loadComments(list, seq);
+      if (seq !== state.loadSeq) return;
       $('load-error').hidden = true;
       if (PUBLIC && !state.jumped) {
         // Öffentlich: direkt den nächsten Termin zeigen
@@ -407,6 +413,7 @@
         li.append(del);
       }
       if (state.cal === 'halle') li.append(extras(b));
+      if (commentsEnabled()) li.append(commentBar(b));
       return li;
     });
     if (!items.length) {
@@ -808,6 +815,229 @@
     on('add-btn', 'click', openAdd);
     dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  }
+
+  /* ───────────── Kommentare & GIFs (Hebebühne) ───────────── */
+  const commentsEnabled = () => !PUBLIC && state.cal === 'hebebuehne';
+  const cmDlg = $('cm-dialog');
+
+  async function loadComments(list, seq) {
+    if (!commentsEnabled() || !list.length) { state.comments = {}; return; }
+    try {
+      const rows = await rpc('hb_kommentare', { p_pin: state.pin, p_ids: list.map(b => b.id) });
+      if (seq !== state.loadSeq) return;
+      const map = {};
+      for (const c of rows || []) (map[c.buchung_id] ||= []).push(c);
+      state.comments = map;
+      if (cmDlg && cmDlg.open) renderComments();
+    } catch (err) {
+      if (err instanceof PinError) throw err;
+      // Kommentare sind Zusatz – Kalender trotzdem anzeigen
+    }
+  }
+
+  function ago(iso) {
+    const t = new Date(iso), now = new Date();
+    const min = Math.round((now - t) / 60000);
+    if (min < 1) return 'gerade eben';
+    if (min < 60) return `vor ${min} Min.`;
+    if (ymd(t) === ymd(now)) return `heute ${hm(t)}`;
+    if (ymd(t) === ymd(addDays(now, -1))) return `gestern ${hm(t)}`;
+    return `${short(t)} ${hm(t)}`;
+  }
+
+  function commentBar(b) {
+    const list = state.comments[b.id] || [];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cm-bar';
+    if (list.length) {
+      const last = list[list.length - 1];
+      const faces = document.createElement('span');
+      faces.className = 'cm-faces';
+      for (const p of [...new Set(list.map(c => c.person))].slice(-3)) {
+        const im = document.createElement('img');
+        im.src = img(p); im.alt = '';
+        faces.append(im);
+      }
+      const txt = document.createElement('span');
+      txt.className = 'cm-last';
+      txt.textContent = `${PERSON[last.person]?.name || last.person}: ${last.text || 'GIF'}`;
+      const cnt = document.createElement('span');
+      cnt.className = 'cm-count';
+      cnt.textContent = `💬 ${list.length}`;
+      btn.append(faces, txt, cnt);
+    } else {
+      btn.classList.add('empty');
+      btn.textContent = '💬 Kommentieren';
+    }
+    btn.addEventListener('click', () => openComments(b));
+    return btn;
+  }
+
+  function openComments(b) {
+    state.cmOpen = b;
+    $('cm-title').textContent = b.title || cal().untitled;
+    $('cm-sub').textContent = `${PERSON[b.person]?.name || b.person} · ${short(b.s)} ${b.allDay ? 'ganztags' : hm(b.s) + '–' + hm(b.e)}`;
+    $('cm-input').value = '';
+    $('gif-panel').hidden = true;
+    $('gif-btn').classList.remove('on');
+    renderComments();
+    cmDlg.showModal();
+    scrollComments();
+  }
+
+  function scrollComments() {
+    const l = $('cm-list');
+    requestAnimationFrame(() => { l.scrollTop = l.scrollHeight; });
+  }
+
+  function renderComments() {
+    const b = state.cmOpen;
+    if (!b) return;
+    const list = state.comments[b.id] || [];
+    const items = list.map(c => {
+      const li = document.createElement('li');
+      li.className = c.person === state.me ? 'mine' : '';
+      const im = document.createElement('img');
+      im.className = 'cm-av'; im.src = img(c.person); im.alt = '';
+      const body = document.createElement('div');
+      body.className = 'cm-body';
+      const head = document.createElement('div');
+      head.className = 'cm-meta';
+      head.textContent = `${PERSON[c.person]?.name || c.person} · ${ago(c.created_at)}`;
+      body.append(head);
+      if (c.text) {
+        const t = document.createElement('div');
+        t.className = 'cm-text';
+        t.textContent = c.text;
+        body.append(t);
+      }
+      if (c.gif_url) {
+        const g = document.createElement('img');
+        g.className = 'cm-gif';
+        g.src = c.gif_url; g.alt = 'GIF'; g.loading = 'lazy';
+        if (c.gif_w && c.gif_h) { g.width = c.gif_w; g.height = c.gif_h; }
+        body.append(g);
+      }
+      li.append(im, body);
+      if (isAdmin() || c.person === state.me) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cm-del';
+        del.textContent = '✕';
+        del.setAttribute('aria-label', 'Kommentar löschen');
+        del.addEventListener('click', async () => {
+          if (!confirm('Kommentar löschen?')) return;
+          try {
+            await rpc('hb_kommentar_delete', { p_pin: state.pin, p_id: c.id, p_person: state.me });
+            state.comments[b.id] = (state.comments[b.id] || []).filter(x => x.id !== c.id);
+            renderComments(); render();
+          } catch (err) { toast(err.message); }
+        });
+        li.append(del);
+      }
+      return li;
+    });
+    if (!items.length) {
+      const li = document.createElement('li');
+      li.className = 'cm-empty';
+      li.textContent = 'Noch keine Kommentare. Schreib was oder schick ein GIF.';
+      items.push(li);
+    }
+    $('cm-list').replaceChildren(...items);
+  }
+
+  async function sendComment(gif) {
+    const b = state.cmOpen;
+    const text = $('cm-input').value.trim();
+    if (!b || (!text && !gif)) return;
+    $('cm-send').disabled = true;
+    try {
+      const row = await rpc('hb_kommentar_add', {
+        p_pin: state.pin, p_buchung: b.id, p_person: state.me, p_text: text,
+        p_gif_url: gif ? gif.url : null, p_gif_w: gif ? gif.w : null, p_gif_h: gif ? gif.h : null,
+      });
+      (state.comments[b.id] ||= []).push(row);
+      $('cm-input').value = '';
+      $('gif-panel').hidden = true;
+      $('gif-btn').classList.remove('on');
+      renderComments(); render();
+      scrollComments();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      $('cm-send').disabled = false;
+    }
+  }
+
+  /* GIPHY */
+  async function giphyKey() {
+    if (state.giphyKey === undefined) {
+      try { state.giphyKey = (await rpc('hb_giphy_key', { p_pin: state.pin })) || ''; }
+      catch { state.giphyKey = ''; }
+    }
+    return state.giphyKey;
+  }
+
+  let gifTimer, gifSeq = 0;
+  async function searchGifs(q) {
+    const key = await giphyKey();
+    const grid = $('gif-grid');
+    if (!key) { grid.innerHTML = '<p class="gif-note">GIPHY-Schlüssel ist noch nicht hinterlegt.</p>'; return; }
+    const seq = ++gifSeq;
+    const params = new URLSearchParams({ api_key: key, limit: '24', rating: 'pg-13', lang: 'de', bundle: 'messaging_non_clips' });
+    if (q) params.set('q', q);
+    const url = `https://api.giphy.com/v1/gifs/${q ? 'search' : 'trending'}?${params}`;
+    grid.innerHTML = '<p class="gif-note">Lädt …</p>';
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'GIPHY-Schlüssel ungültig' : `GIPHY-Fehler ${res.status}`);
+      const json = await res.json();
+      if (seq !== gifSeq) return;
+      const items = (json.data || []).map(g => {
+        const small = g.images.fixed_width_small || g.images.fixed_width;
+        const full = g.images.fixed_width || g.images.downsized || small;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gif-item';
+        btn.setAttribute('aria-label', g.title || 'GIF');
+        const im = document.createElement('img');
+        im.src = small.url; im.alt = g.title || ''; im.loading = 'lazy';
+        btn.append(im);
+        btn.addEventListener('click', () => sendComment({ url: full.url, w: Number(full.width) || null, h: Number(full.height) || null }));
+        return btn;
+      });
+      if (!items.length) { grid.innerHTML = '<p class="gif-note">Nichts gefunden.</p>'; return; }
+      grid.replaceChildren(...items);
+    } catch (err) {
+      if (seq !== gifSeq) return;
+      grid.innerHTML = '';
+      const p = document.createElement('p');
+      p.className = 'gif-note';
+      p.textContent = err.message.startsWith('GIPHY') ? err.message : 'GIFs konnten nicht geladen werden.';
+      grid.append(p);
+    }
+  }
+
+  if (cmDlg) {
+    cmDlg.querySelector('[data-close]').addEventListener('click', () => cmDlg.close());
+    cmDlg.addEventListener('close', () => { state.cmOpen = null; });
+    on('cm-form', 'submit', e => { e.preventDefault(); sendComment(null); });
+    on('gif-btn', 'click', () => {
+      const panel = $('gif-panel');
+      panel.hidden = !panel.hidden;
+      $('gif-btn').classList.toggle('on', !panel.hidden);
+      if (!panel.hidden) {
+        $('gif-search').value = '';
+        searchGifs('');
+      }
+    });
+    on('gif-search', 'input', () => {
+      clearTimeout(gifTimer);
+      gifTimer = setTimeout(() => searchGifs($('gif-search').value.trim()), 350);
+    });
+    on('gif-search', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(gifTimer); searchGifs($('gif-search').value.trim()); } });
   }
 
   /* ───────────── Sonstiges ───────────── */
